@@ -250,15 +250,15 @@ const notas=t=>{const r=aportes.filter(a=>a.libro==='biblia').sort((a,b)=>b.crea
 
 /* ---- cola sin conexión: cada cambio se guarda primero en este aparato (IndexedDB) y luego sube, en orden ----
    Los ids se crean aquí, así que repetir una subida no duplica nada */
-let cola=[],subiendo=false,mal=0;const RAW={},OYE={};
+let cola=[],subiendo=false,mal=0,motivo='';const RAW={},OYE={};
 const abreI=new Promise(ok=>{try{const q=indexedDB.open('bib-ligera',1);q.onupgradeneeded=()=>q.result.createObjectStore('cola',{keyPath:'n'});q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch(e){ok(null)}});
 const enI=async(m,f)=>{const d=await abreI;if(!d)throw Error('sin IndexedDB');return new Promise((ok,no)=>{const t=d.transaction('cola',m),q=f(t.objectStore('cola'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
 const junta=(a,b)=>{const o={...a};for(const k in b)o[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&o[k]&&typeof o[k]==='object'?junta(o[k],b[k]):b[k];return o};
 const vistaC=c=>{const m=new Map((RAW[c]?.docs||[]).map(d=>[d.id,d.data()]));for(const o of cola){const[k,i]=o.path.split('/');if(k!==c)continue;if(o.op==='delete')m.delete(i);else if(o.op==='set')m.set(i,o.data);else if(m.has(i))m.set(i,junta(m.get(i),o.data))}return{docs:[...m].map(([id,d])=>({id,data:()=>d})),metadata:RAW[c].metadata}};
-const avisaRed=()=>{const n=cola.length,off=navigator.onLine===false,R=$('red');R.hidden=!off&&!mal&&(!n||subiendo);R.textContent=n?(n===1?'1 cambio guardado':n+' cambios guardados')+' en este aparato. '+(mal&&!off?'No se ha podido subir todavía: lo sigo intentando.':(n===1?'Se subirá':'Se subirán')+' al tener conexión.'):'Sin conexión. Puedes seguir escribiendo.'};
+const avisaRed=()=>{const n=cola.length,off=navigator.onLine===false,R=$('red');R.hidden=!off&&!mal&&(!n||subiendo);R.textContent=n?(n===1?'1 cambio guardado':n+' cambios guardados')+' en este aparato. '+(mal&&!off?'No se ha podido subir todavía: lo sigo intentando.'+(motivo?' ('+motivo+')':''):(n===1?'Se subirá':'Se subirán')+' al tener conexión.'):'Sin conexión. Puedes seguir escribiendo.'};
 const sube1=(real,o)=>{const d=real.doc(o.path);return o.op==='set'?d.set(o.data):o.op==='update'?d.update(o.data):d.delete()};
 let reDB=null;const vacia=async()=>{if(!reDB||subiendo||navigator.onLine===false)return avisaRed();subiendo=true;mal=0;const salta=new Set();
- for(;;){const o=cola.find(x=>!salta.has(x.n));if(!o)break;try{await sube1(reDB,o)}catch(e){console.error('subida',o.path,e);mal=1;if(e&&(e.code==='invalid_argument'||e.code==='quota_exceeded')){salta.add(o.n);continue}break}cola=cola.filter(x=>x!==o);await enI('readwrite',s=>s.delete(o.n)).catch(e=>console.error(e))}
+ for(;;){const o=cola.find(x=>!salta.has(x.n));if(!o)break;try{await sube1(reDB,o)}catch(e){console.error('subida',o.path,e);mal=1;motivo=S(e&&e.message).slice(0,80);if(window.BIB?.fallo)window.BIB.fallo(e);if(e&&(e.code==='invalid_argument'||e.code==='quota_exceeded')){salta.add(o.n);continue}break}cola=cola.filter(x=>x!==o);await enI('readwrite',s=>s.delete(o.n)).catch(e=>console.error(e))}
  subiendo=false;avisaRed();if(!cola.length&&!mal)pendientes()};
 const escribe=async(op,path,data)=>{const o={n:Date.now()*1000+Math.floor(Math.random()*1000),op,path,data:data&&JSON.parse(JSON.stringify(data))};while(cola.length&&o.n<=cola[cola.length-1].n)o.n=cola[cola.length-1].n+1;
  try{await enI('readwrite',s=>s.put(o))}catch(e){console.error('cola',e);return sube1(reDB,o)}
