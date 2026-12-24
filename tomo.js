@@ -25,18 +25,20 @@ void main(){vec2 x=a.xy/a.z,y=b.xy/b.z;float s=v.x+v.y;vec2 k=s>.004?v/s:vec2(.5
  else if(m==5){float n=h1(floor(u.y*260.))*.5+h1(floor(u.y*611.))*.5;c=canto*(.80+.26*n);f=.02;}
  else if(m==6){c=base*.55+vec3(.02,.008,.005);f=.02;}
  else if(m==7){c=ORO;z=1.;}
- else if(m==8)c=base*.8;
+ else if(m==8)c=base*.86;
+ else if(m==10){c=vec3(.52,.29,.06);z=.16;f=.09;}
  else c=vec3(.01);
  vec3 r=mix(d*c+g*f,d*ORO*.22+g*ORO*1.05,z);o=vec4(revelar(r),1.)*al;}`;
-const MAT={t:0,l:1,b:2,pd:3,pi:4,c:5,g:6,m:7,k:8,o:9};
+const MAT={t:0,l:1,b:2,pd:3,pi:4,c:5,g:6,m:7,k:8,o:9,q:10};
 /* ---- lo que se pinta sobre el libro: tela o piel, dorados y páginas ---- */
 let ruido=null;const grano=()=>{if(ruido)return ruido;const[c,g]=cvs(512,512);for(const[n,a]of[[6,.5],[18,.35],[64,.3],[256,.22]]){const[k,q]=cvs(n,n),d=q.createImageData(n,n);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255*a}q.putImageData(d,0,0);g.imageSmoothingQuality='high';g.drawImage(k,0,0,512,512)}return ruido=c};
+const SELLO=new Image();SELLO.src='tomo/diario.webp';
 const FD='"IM Fell English",Georgia,serif',FT='"EB Garamond",Georgia,serif';
 const lineas=(g,t,w)=>{const r=[];for(const p of String(t||'').split(/\s+/)){const u=r[r.length-1];if(u!=null&&g.measureText(u+' '+p).width<=w)r[r.length-1]=u+' '+p;else r.push(p)}return r.filter(Boolean)};
 const hex=h=>[1,3,5].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2));
 const flor=(g,x,y,r,k=8)=>{for(let i=0;i<k;i++){const a=i*2*Math.PI/k,l=r*(i%2?.62:1);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a-.45)*l*.6,y+Math.sin(a-.45)*l*.6,x+Math.cos(a)*l,y+Math.sin(a)*l);g.quadraticCurveTo(x+Math.cos(a+.45)*l*.6,y+Math.sin(a+.45)*l*.6,x,y);g.fill()}};
 const pintaTapas=(e,K=1)=>{const cv=()=>{const r=cvs(Math.round(1780*K),Math.round(1180*K));r[1].scale(K,K);return r},[c,g]=cv(),[o,q]=cv(),fo=e.color[0],P=e.portada,B=e.detras;g.fillStyle=fo;g.fillRect(0,0,1780,1180);q.fillStyle='#000';q.fillRect(0,0,1780,1180);
- const piel=(x,w)=>{g.save();g.beginPath();g.rect(x,0,w,1180);g.clip();g.globalCompositeOperation='overlay';g.globalAlpha=.34;for(const s of[1500,620])g.drawImage(grano(),x-60,-40,s,s*1.3);g.globalCompositeOperation='multiply';g.globalAlpha=.5;const k=g.createRadialGradient(x+w/2,590,200,x+w/2,590,860);k.addColorStop(0,'#fff');k.addColorStop(1,'#8a7a70');g.fillStyle=k;g.fillRect(x,0,w,1180);
+ const piel=(x,w)=>{g.save();g.beginPath();g.rect(x,0,w,1180);g.clip();g.globalCompositeOperation='overlay';g.globalAlpha=e.cierre?.15:.34;for(const s of[1500,620])g.drawImage(grano(),x-60,-40,s,s*1.3);g.globalCompositeOperation='multiply';g.globalAlpha=.5;const k=g.createRadialGradient(x+w/2,590,200,x+w/2,590,860);k.addColorStop(0,'#fff');k.addColorStop(1,'#8a7a70');g.fillStyle=k;g.fillRect(x,0,w,1180);
   g.globalCompositeOperation='screen';g.globalAlpha=.05;g.strokeStyle='#c9a887';for(const l of[14,10,7,4]){g.lineWidth=l;g.strokeRect(x,0,w,1180)}g.restore()};
  q.fillStyle=q.strokeStyle='#fff';q.textAlign='center';
  if(P){g.fillStyle=e.lomo?.f||fo;g.fillRect(0,0,1780,1180);g.drawImage(P,980,0,800,1180)}else{piel(980,800);
@@ -44,11 +46,11 @@ const pintaTapas=(e,K=1)=>{const cv=()=>{const r=cvs(Math.round(1780*K),Math.rou
    if(e.biblia){const X=x+416,Y=760;q.lineWidth=2.5;for(let k=0;k<48;k++){const a=k*Math.PI/24;if(Math.min(Math.abs(Math.sin(a)),Math.abs(Math.cos(a)))<.16)continue;q.beginPath();q.moveTo(X+Math.cos(a)*62,Y-40+Math.sin(a)*62);q.lineTo(X+Math.cos(a)*(k%2?138:112),Y-40+Math.sin(a)*(k%2?138:112));q.stroke()}q.fillRect(X-13,Y-170,26,390);q.fillRect(X-112,Y-53,224,26);for(const[a,b]of[[0,-178],[0,228],[-120,-40],[120,-40]]){q.beginPath();q.arc(X+a,Y+b,20,0,7);q.fill()}}
    let z=104,L;do{q.font='400 '+z+'px '+FD;L=lineas(q,e.titulo,520);z-=4}while(z>44&&(L.length>(e.biblia?2:4)||L.some(t=>q.measureText(t).width>530)));const y0=e.biblia?300:360-(L.length-1)*z*.5;L.forEach((t,i)=>q.fillText(t,x+416,y0+i*(z+8)));
    if(!e.biblia){flor(q,x+416,760,62,16);q.lineWidth=2.5;q.beginPath();q.arc(x+416,760,78,0,7);q.stroke();q.beginPath();q.arc(x+416,760,88,0,7);q.stroke();q.font='400 46px '+FD;lineas(q,e.autor,500).slice(0,2).forEach((t,i)=>q.fillText(t,x+416,980+i*50))}}
-  else{q.lineWidth=3;q.strokeRect(980+92,40,660,1100);q.lineWidth=1.5;q.strokeRect(980+104,52,636,1076);q.font='400 112px '+FD;q.fillText(e.titulo,980+400,330);q.fillRect(980+290,366,220,3)}}
+  else if(SELLO.complete&&SELLO.naturalWidth)q.drawImage(SELLO,980,0,800,1180);else{q.lineWidth=5;q.strokeRect(1019,41,722,1098);q.font='italic 400 124px '+FD;q.fillText(e.titulo,980+400,1020)}}
  if(B)g.drawImage(B,0,0,800,1180);else if(P){g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.12;g.drawImage(grano(),0,0,800,1180);g.restore()}else{piel(0,800);q.lineWidth=5;q.strokeRect(46,46,676,1088);q.lineWidth=2;q.strokeRect(60,60,648,1060)}
  /* lomo */
  if(P){g.fillStyle=e.lomo?.f||fo;g.fillRect(800,0,180,1180)}else piel(800,180);
- {const G=P?g:q,t=P?(e.lomo?.t||'#f6ecd6'):'#fff';G.save();G.fillStyle=t;G.textAlign='center';G.textBaseline='middle';G.translate(890,P?590:520);G.rotate(Math.PI/2);let z=P?74:78;do G.font=(P?'700 '+z+'px '+FT:'400 '+z+'px '+FD);while(G.measureText(e.titulo).width>(P?980:640)&&(z-=3)>26);G.fillText(e.titulo,0,4);G.restore();
+ {const G=P?g:q,t=P?(e.lomo?.t||'#f6ecd6'):'#fff';G.save();G.fillStyle=t;G.textAlign='center';G.textBaseline='middle';G.translate(890,P?590:e.cierre?345:520);G.rotate(Math.PI/2);let z=P?74:78;do G.font=(P?'700 '+z+'px '+FT:'400 '+z+'px '+FD);while(G.measureText(e.titulo).width>(P?980:e.cierre?300:640)&&(z-=3)>26);G.fillText(e.titulo,0,4);G.restore();
  if(!P){for(const y of[52,150,900,1010,1112]){q.fillRect(800,y,180,7);q.fillRect(800,y+13,180,2.5)}flor(q,890,101,24);flor(q,890,1061,24);if(!e.cierre)flor(q,890,955,30,16);else{q.fillRect(886,925,8,62);q.fillRect(868,942,44,8)}}}
  /* el oro viejo no es perfecto */
  q.save();q.globalCompositeOperation='multiply';q.globalAlpha=.42;q.drawImage(grano(),0,0,900,900);q.drawImage(grano(),880,0,900,900);q.drawImage(grano(),0,890,1780,900);q.restore();
@@ -91,17 +93,15 @@ const crea=(cv,base='tomo/')=>{let gl=cv.getContext('webgl2',{alpha:true,antiali
   prepara(e,desde=90){juego(e.v||'l').then(q=>{for(let g=Math.ceil(desde/10);g>=1;g--)baja(q.v,nomT(g))}).catch(()=>{})},
   abrira(e){const q=Q(e);if(q)for(let i=1;i<=q.nO;i+=i<4?1:2)baja(q.v,nomO(q,i))},
   /* p: vuelo 0–1; o: abrir 0–1; ini/fin/abi: {x,y,h} en píxeles, centro y alto del libro cerrado */
-  dibuja({e,p,o,yaw=0,t=0,ini,fin,abi,luz,desde=90,quieto,al=1,sale=0,corte=0}){subida=0;const q=Q(e);if(!q||!E||E.e!==e&&E.v!==(e.v||'l')){borra();return false}
-   const w=innerWidth,h=innerHeight,k=s5(sale?.14:0,1,p),hondo=sale?sale*(1-ss(0,.24,p)):0,va=quieto?0:ss(.8,1,p)*(1-ss(0,.25,o)),ang=mix(desde,HERO,s5(.10,.94,p))+yaw+va*2.6*Math.sin(t*.62);
-   let x=mix(ini.x,fin.x,k),y=mix(ini.y,fin.y,k)-Math.sin(Math.PI*k)*h*.03,H_=Math.exp(mix(Math.log(ini.h),Math.log(fin.h),s5(sale?.14:.02,1,p)));y+=hondo;const z=s5(0,.92,o);x=mix(x,abi.x,z);y=mix(y,abi.y,z);H_=mix(H_,abi.h,z);y+=(quieto?0:Math.sin(t*1.05)*h*.0045*ss(.85,1,p));
-   const f=o>0?'O':'T',X=o>0?o*q.nO:ang/10;if(f==='T'){for(const d of[0,1,-1])baja(q.v,nomT(Math.floor(X+.001)+d));if(p<1)for(let j=Math.floor(X);j>Math.max(0,X-4);j--)baja(q.v,nomT(j))}else for(let d=-1;d<6;d++)baja(q.v,nomO(q,Math.floor(X)+d));cuida();
+  dibuja({e,p,o,yaw=0,t=0,ini,fin,abi,luz,desde=90,quieto,al=1,lanza=0,ancho=1}){subida=0;const q=Q(e);if(!q||!E||E.e!==e&&E.v!==(e.v||'l')){borra();return false}
+   const w=innerWidth,h=innerHeight,k=lanza?p*p*(3-2*p)+lanza*p*(1-p)*(1-p):s5(0,1,p),va=quieto?0:ss(.8,1,p)*(1-ss(0,.25,o)),ang=mix(desde,HERO,s5(.10,.94,p))+yaw+va*2.6*Math.sin(t*.62);
+   let x=mix(ini.x,fin.x,k),y=mix(ini.y,fin.y,k)-Math.sin(Math.PI*k)*h*.03,H_=Math.exp(mix(Math.log(ini.h),Math.log(fin.h),lanza?k:s5(.02,1,p)));const z=s5(0,.92,o);x=mix(x,abi.x,z);y=mix(y,abi.y,z);H_=mix(H_,abi.h,z);y+=(quieto?0:Math.sin(t*1.05)*h*.0045*ss(.85,1,p));
+   const sx=mix(ancho,1,ss(0,.7,p)),f=o>0?'O':'T',X=o>0?o*q.nO:ang/10;if(f==='T'){for(const d of[0,1,-1])baja(q.v,nomT(Math.floor(X+.001)+d));if(p<1)for(let j=Math.floor(X);j>Math.max(0,X-4);j--)baja(q.v,nomT(j))}else for(let d=-1;d<6;d++)baja(q.v,nomO(q,Math.floor(X)+d));cuida();
    gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);limpio=false;const s=H_/H;M.caja={x:x-.23*s*(o>.5?1:.55),y:y-.16*s,w:.46*s*(o>.5?1:.55),h:.32*s};
-   /* sale de dentro del cofre: lo que queda por debajo del borde no se ve */
-   if(hondo>0){const c=Math.round((1-corte/h)*cv.height);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,c,cv.width,cv.height-c)}
-   const hecho=pinta(q,f,X,[x/w*2-1,1-y/h*2,s/w*2,s/h*2],quieto?0:Math.sin(Math.PI*k)*-.05,luz,al);gl.disable(gl.SCISSOR_TEST);return hecho},
+   const hecho=pinta(q,f,X,[x/w*2-1,1-y/h*2,s/w*2*sx,s/h*2],quieto?0:Math.sin(Math.PI*k)*-.05,luz,al);return hecho},
   listoYa(e,x,f='O'){const q=Q(e);if(!q)return false;const i=Math.floor(x);const n=k=>f==='T'?nomT(k):nomO(q,k);const si=k=>{const z=F.get(q.v+'/'+k);return!!(z&&(z.t||z.im))};return si(n(i))&&si(n(i+1))},
   /* el lomo de un libro como imagen, para la estantería del móvil */
   async lomo(e,w,h,luz,pr=Math.min(devicePixelRatio||1,3)){const q=await juego(e.v||'l');await baja(q.v,'T09').pr;const a=cv.width,b=cv.height,an=E;E=null;viste({...e,corto:1});subida=0;cv.width=Math.round(w*pr);cv.height=Math.round(h*pr);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const s=h/.3055;const ok=pinta(q,'T',9,[0,0,s/w*2,s/h*2],0,luz);const[c,g]=cvs(cv.width,cv.height);g.drawImage(cv,0,0);suelta(E);E=an;cv.width=a;cv.height=b;limpio=true;return ok?c:null}};
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();M.roto=true});cv.addEventListener('webglcontextrestored',()=>{U=pone();F.clear();for(const k in JU)JU[k].sube?.();const e=E?.e;E=null;if(e)viste(e);M.roto=false;limpio=false});
  return M};
-return{crea,s5,ss,mix,HERO,H,W,D}})();
+return{crea,pintaTapas,s5,ss,mix,HERO,H,W,D}})();

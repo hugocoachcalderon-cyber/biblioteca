@@ -53,7 +53,7 @@ const vDiario=D=>{if(!S)return[el('p',{},'Este navegador no puede abrir el diari
 const pinta=(q,D)=>{if(donde?.[0]!==q)msg=['',0];donde=[q,D];const y=D.scrollTop;D.replaceChildren(el('div',{c:'ap'},(q==='deseos'?vDeseos:vDiario)(D)));D.scrollTop=y};
 /* no se repinta mientras escribe, para no quitarle el teclado */
 const repinta=()=>{if(donde&&donde[1].isConnected&&cx.viendo()===donde[0]&&!/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName||''))pinta(...donde)};
-window.APARTE={pinta,cerrar,abierto:()=>!!priv,cuantos:()=>deseos?.length||0,
+window.APARTE={pinta:(q,D)=>{if(q==='deseos')msg=['',0];pinta(q,D)},cerrar,abierto:()=>!!priv,cuantos:()=>deseos?.length||0,
  pagina:q=>q==='deseos'?{n:'Quiero leer',l:(deseos||[]).slice().sort((a,b)=>a.creado-b.creado).slice(0,8).map(x=>'– '+(x.titulo.length>20?x.titulo.slice(0,19)+'…':x.titulo))}:{n:'Diario',l:priv?[fe(Date.now()).replace(/ de \d+$/,'')]:['Cerrado.']},
  empieza(c){cx=c;c.db.collection('deseos').onSnapshot(s=>{deseos=s.docs.map(d=>({id:d.id,...d.data()}));if(c.viendo()==='deseos')repinta();avisa()},e=>console.error('deseos',e));
   c.db.collection('diario').onSnapshot(s=>{const T=s.docs.map(d=>({id:d.id,...d.data()})),k=T.find(x=>x.id==='llave');if(k)llave=k;pags=T.filter(x=>x.id!=='llave');if(c.viendo()==='diario')repinta()},e=>console.error('diario',e))}}}
