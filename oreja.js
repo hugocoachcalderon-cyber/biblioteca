@@ -1,0 +1,2 @@
+/* recoge el sonido fuera de la página, para que no se pierda ningún trozo */
+registerProcessor('oreja',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0}process(e){const x=e[0][0];if(x){for(let i=0;i<x.length;i++){this.b[this.n++]=x[i];if(this.n===4096){this.port.postMessage(this.b,[this.b.buffer]);this.b=new Float32Array(4096);this.n=0}}}return true}});
