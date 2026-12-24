@@ -45,5 +45,5 @@ let listoDB=null;const prepara=async()=>{const t=await idb('otros','readonly',s=
  const va=()=>mira().catch(async e=>{console.error('leer',e);if(e.code==='llave'&&!document.getElementById('ll')){await pideLlave('La llave ha caducado. Crea otra y pégala.');va()}});va();deja().catch(e=>{if(e.code==='permiso')sinPermiso()});setInterval(()=>{if(!document.hidden&&navigator.onLine!==false)va()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)va()});addEventListener('online',va);return db};
 /* para la copia en una carpeta: qué hay y cómo traerlo, fotos incluidas */
 window.BIB={fallo:e=>{if(e&&e.code==='permiso')sinPermiso()},shas:()=>vivo?{...shas}:null,doc:async p=>(await db.doc(p).get()).data(),biblia:async()=>await idb('otros','readonly',s=>s.get('biblia')),lee:k=>idb('otros','readonly',s=>s.get(k)),pon:(k,v)=>idb('otros','readwrite',s=>s.put(v,k))};
-window.claude={use:async n=>n==='db'?(listoDB=listoDB||prepara()):null}}
+window.claude={use:async n=>n==='db'?(listoDB=listoDB||prepara()):n==='sample'?window.MUESTRA||null:null}}
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(e=>console.error(e));
