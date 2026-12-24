@@ -28,7 +28,7 @@ const escribe=async(op,p,d)=>{escribiendo_++;try{for(let i=0;;i++){let v=M.get(p
   if(op==='update'&&!v)if(i)return;else continue;if(op==='delete'&&!sha)if(i)break;else continue;const ant=v&&v.data,dato=op==='update'?mer(ant,d):op==='set'&&i&&ant&&/^(charlas|lecturas|libros)\//.test(p)?{...ant,...d,...(d.msgs&&ant.msgs?{msgs:[...new Map([...ant.msgs,...d.msgs].map(m=>[m.r+m.f,m])).values()].sort((a,b)=>a.f-b.f)}:{})}:d;
   try{if(op==='delete'){await pide(ruta(p),{method:'DELETE',body:JSON.stringify({message:'Biblioteca',sha,branch:'main'})});break}
    const j=await(await pide(ruta(p),{method:'PUT',body:JSON.stringify({message:'Biblioteca',content:b64(JSON.stringify(dato)),branch:'main',...(sha?{sha}:{})})})).json();const x={p,sha:j.content.sha,data:dato};M.set(p,x);shas[p]=x.sha;await guarda(x);avisa([p]);return}
-  catch(e){if((e.status===409||e.status===422||e.status===404&&op==='delete')&&i<4)continue;throw e}}
+  catch(e){if((e.status===409||e.status===422||e.status===404&&op==='delete')&&i<6){/* otro aparato está guardando a la vez */await new Promise(r=>setTimeout(r,150*2**i+Math.random()*150));continue}throw e}}
   M.delete(p);delete shas[p];await idb('docs','readwrite',s=>s.delete(p)).catch(()=>{});avisa([p])}finally{escribiendo_--;ultima=Date.now()}};
 const db={doc:p=>({set:d=>escribe('set',p,d),update:d=>escribe('update',p,d),delete:()=>escribe('delete',p),
   get:async()=>{let x=M.get(p)||await idb('docs','readonly',s=>s.get(p));if(!x&&shas[p]){x=await baja(p,shas[p]);guarda(x);M.set(p,x)}return{data:()=>x&&x.data}},
