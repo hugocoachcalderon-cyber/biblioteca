@@ -656,7 +656,8 @@ const cambia=()=>{if(state==='lista'){if(!$('listab').contains(document.activeEl
 const load=(src,q=3)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>q>0?setTimeout(()=>load(src,q-1).then(ok,no),700*(4-q)):no(Error('no carga '+src));i.src=src});
 const CAPAS=['e_cielo','e_manana','e_tarde','e_fuego','e_velas','e_lampara','fondo','libro'],esAncha=()=>innerWidth>innerHeight*1.08,FILES=[...CAPAS,'orden','llamas','entorno'];let ancha=esAncha();
 const start=async()=>{
-let done=0;const IM={};await Promise.all(FILES.map(async f=>{IM[f]=await load('foto/'+(ancha&&CAPAS.includes(f)?'ancha/':'')+f+(f==='orden'||f==='entorno'?'.png':'.jpg'));done++;$('load').firstElementChild.textContent='Encendiendo la chimenea… '+Math.round(done/FILES.length*100)+' %'}));
+/* BM: las fotos ya descomprimidas aparte, para que subirlas a la tarjeta gráfica no pare la página */
+let done=0;const IM={},BM={};await Promise.all(FILES.map(async f=>{const u='foto/'+(ancha&&CAPAS.includes(f)?'ancha/':'')+f+(f==='orden'||f==='entorno'?'.png':'.jpg');if(/^e_/.test(f))try{BM[f]=await createImageBitmap(await(await fetch(u)).blob(),{imageOrientation:'flipY',premultiplyAlpha:'none'})}catch(e){}if(!BM[f]||f===CAPAS[0])IM[f]=await load(u);done++;$('load').firstElementChild.textContent='Encendiendo la chimenea… '+Math.round(done/FILES.length*100)+' %'}));
 /* revelado: la misma curva de color para la foto y para el libro */
 const AGX=`vec3 revelar(vec3 c){c=mat3(.842479,.0423282,.0423757,.0784336,.8784686,.0784336,.0792237,.0791661,.879143)*max(c,vec3(1e-6));c=clamp((log2(c)+12.47393)/16.5,0.,1.);vec3 x2=c*c,x4=x2*x2;c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232;c=pow(max(c*1.15,0.),vec3(1.45));return clamp(mat3(1.196879,-.0528969,-.0529716,-.0980209,1.151903,-.0980435,-.0990297,-.0989612,1.1510737)*c,0.,1.);}`;
 T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',AGX+'vec3 CustomToneMapping(vec3 color){return pow(revelar(color*toneMappingExposure),vec3(2.2));}');
@@ -686,11 +687,13 @@ const exY=(P,h)=>{const g=new T.ExtrudeGeometry(new T.Shape(P.map(p=>new T.Vecto
 const arcP=(a,b,z,n=14)=>[...Array(n+1)].map((_,i)=>{const t=PI-PI*i/n;return[a*cos(t),z+b*sin(t)]});
 const edgeC=pix(256,256,(x,y)=>{const l=noise(x*.9,y*.012),n=noise(x*.05,y*.05),v=.62+l*.36+n*.1;return[226*v,204*v,160*v]}),edM=std({map:tx(edgeC,1,1),roughness:.95,envMapIntensity:.4});
 
-const PM=new T.PMREMGenerator(R);
+const respira=()=>new Promise(r=>setTimeout(r));await respira();const PM=new T.PMREMGenerator(R);await respira();
 /* luz de la sala sobre el libro: panorámica tomada dentro de la propia sala */
 const EV=(()=>{const im=IM.entorno,w=im.width,h=im.height/6,[c,g]=cvs(w,h*6);g.drawImage(im,0,0);const d=g.getImageData(0,0,w,h*6).data,lut=new Float32Array(256).map((_,i)=>{const y=Math.min(.985,Math.pow(i/255,2.2));return y/(1-y)}),a=new Float32Array(w*h*4);let rt=null,old=null;
  return k=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=((h-1-y)*w+x)*4;let R0=0,G0=0,B0=0;for(let q=0;q<6;q++){const m=k[q];if(m[0]+m[1]+m[2]<.002)continue;const i=((y+q*h)*w+x)*4;R0+=lut[d[i]]*m[0];G0+=lut[d[i+1]]*m[1];B0+=lut[d[i+2]]*m[2]}a[j]=R0;a[j+1]=G0;a[j+2]=B0;a[j+3]=1}
   const t=new T.DataTexture(a,w,h,T.RGBAFormat,T.FloatType);t.minFilter=t.magFilter=T.NearestFilter;t.mapping=T.EquirectangularReflectionMapping;t.needsUpdate=true;old&&old.dispose();old=rt;rt=PM.fromEquirectangular(t);t.dispose();S.environment=rt.texture}})();
+await respira();
+
 /* ---------- Hábitos Atómicos, encuadernado en tela ---------- */
 const W=1.4,H=2.1,D=.46,CW=1024,CH=1536;
 const weave=pix(128,128,(x,y)=>{const a=((x>>1)+(y>>1))&1,t=a?.5+.5*sin(x*PI/2):.5+.5*sin(y*PI/2),v=(a?150:112)+t*46+rnd()*36;return[v,v,v]});
@@ -761,7 +764,7 @@ const key=new T.DirectionalLight(C('#ffe0b4'),0),fill=new T.DirectionalLight(C('
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-.32,right:.32,top:.32,bottom:-.32,near:.1,far:3});key.shadow.bias=-.0008;key.shadow.normalBias=.0012;key.shadow.radius=4;
 
 /* ---------- la foto, por capas de luz ---------- */
-const T2=(n,mip=0)=>{const t=new T.Texture(IM[n]);t.generateMipmaps=!!mip&&R.capabilities.isWebGL2;t.minFilter=t.generateMipmaps?T.LinearMipmapLinearFilter:T.LinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;return t};
+const T2=(n,mip=0)=>{const b=BM[n],t=new T.Texture(b||IM[n]);if(b){delete BM[n];t.flipY=false;t.onUpdate=()=>{t.onUpdate=null;b.close()}}t.generateMipmaps=!!mip&&R.capabilities.isWebGL2;t.minFilter=t.generateMipmaps?T.LinearMipmapLinearFilter:T.LinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;return t};
 const quad=new T.PlaneGeometry(2,2),oc=new T.Camera();
 const NG=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1,T.RGBAFormat);NG.needsUpdate=true;
 const U={eC:{value:T2('e_cielo',1)},eM:{value:T2('e_manana',1)},eT:{value:T2('e_tarde',1)},eF:{value:T2('e_fuego',1)},eV:{value:T2('e_velas',1)},eL:{value:T2('e_lampara',1)},fC:{value:NG},fM:{value:NG},fT:{value:NG},fF:{value:NG},fV:{value:NG},fL:{value:NG},lib:{value:T2('libro')},ord:{value:T2('orden')},dep:{value:T2('fondo')},lla:{value:T2('llamas')},view:{value:new T.Vector4(0,0,1,1)},look:{value:new T.Vector2()},luz:{value:new T.Vector4(1,1,1,0)},kC:{value:new T.Vector3(1,1,1)},kM:{value:new T.Vector3()},kT:{value:new T.Vector3(1,1,1)},reloj:{value:new T.Vector2()},relojP:{value:new T.Vector2(.5,.5)},esc:{value:new T.Vector2(1,1)},pix:{value:.001},brasa:{value:1},lleno:{value:0},puesto:{value:1},t:{value:0},caja:{value:new T.Vector4(0.33061079545454547,0.4204545454545454,0.5994318181818182,0.6795454545454546)},fuego:{value:new T.Vector4(0.33210027838295814,0.0749334301621884,0.6678997216170419,0.26298111837327526)}};
@@ -965,7 +968,11 @@ const aPx=(x,y,z)=>{const v=V(x,y,z).project(cam);return[(v.x+1)*vw/2,(1-v.y)*vh
 perga=()=>{const f=()=>{if(state!=='shelf'||p>0||ARCA.c>0)return setTimeout(f,60);act='deseos';let d={x:vw/2,y:vh+90,w:240,g:-4};if(ancha){const[x,y]=aPx(2.105,.648,1.055),[x2]=aPx(2.22,.648,1.055);d={x,y,w:Math.max(60,(x2-x)*2),g:2}}go('perga');const o={sala:true,llena:c=>APARTE.pinta('deseos',c),alSalir:()=>{if(state==='perga')go('shelf')},alCerrar:()=>{act=libros[0].id;if(pend===null)alSacar()}};PLIEGO.abre(o).catch(e=>{console.error('pliego',e);PERGA.abre({...o,desde:d})})};f()};setTimeout(()=>PLIEGO.carga({sala:true}).catch(()=>{}),6000);
 const nitida=()=>{const w=rt.width,h=rt.height;if(!copia||copia.image.width!==w||copia.image.height!==h){copia?.dispose();copia=new T.DataTexture(new Uint8Array(w*h*3),w,h,T.RGBFormat);copia.minFilter=copia.magFilter=T.LinearFilter;copia.generateMipmaps=false;mezcla.uniforms.n.value=copia;const q=Math.min(.6,1100/Math.max(w,h));rl.setSize(Math.round(w*q),Math.round(h*q));rb.setSize(Math.round(w*q*.5),Math.round(h*q*.5))}
  const b=lente.uniforms.b.value,d=lente.uniforms.dim.value;lente.uniforms.b.value=0;lente.uniforms.dim.value=1;R.setRenderTarget(rt);R.render(s1,oc);BALDA.ver(act==='biblia'||APAR[act]?0:ss(0,.09,p));R.setRenderTarget(null);R.clear();R.render(s2,oc);R.render(S,cam);R.copyFramebufferToTexture(cero,copia);lente.uniforms.b.value=b;lente.uniforms.dim.value=d};
-const ligera=(p,nueva)=>{if(nueva||++tic>3||tic>1&&!VU.sube()){tic=0;R.setRenderTarget(rl);R.clear();R.render(s1,oc);BALDA.ver(act==='biblia'||APAR[act]?0:ss(0,.09,p));R.clearDepth();R.render(S,cam)}borr.uniforms.b.value=.003+.010*ss(.1,1,p);R.setRenderTarget(rb);R.render(s3,oc);R.setRenderTarget(null);R.clear();mezcla.uniforms.k.value=ss(.03,.42,p);mezcla.uniforms.dim.value=1-.34*ss(.3,1,p);R.render(s4,oc)};const deVerdad=()=>!!(VU&&VU.lista&&act==='biblia');const frame=ms=>{requestAnimationFrame(frame);if(state==='biblia'&&(p===0||p===1&&o===1)&&(vw<860||ms-last<120))return;const dt=Math.min(.05,(ms-last)/1000||0),t=still?3:ms/1000;last=ms;
+const ligera=(p,nueva)=>{if(nueva||++tic>3||tic>1&&!VU.sube()){tic=0;R.setRenderTarget(rl);R.clear();R.render(s1,oc);BALDA.ver(act==='biblia'||APAR[act]?0:ss(0,.09,p));R.clearDepth();R.render(S,cam)}borr.uniforms.b.value=.003+.010*ss(.1,1,p);R.setRenderTarget(rb);R.render(s3,oc);R.setRenderTarget(null);R.clear();mezcla.uniforms.k.value=ss(.03,.42,p);mezcla.uniforms.dim.value=1-.34*ss(.3,1,p);R.render(s4,oc)};const deVerdad=()=>!!(VU&&VU.lista&&act==='biblia');
+/* reposo: si solo se mueven el fuego y las velas, basta con 30 dibujos por segundo (15 si la ventana no es la activa) y el ordenador descansa */
+let movido=0,ant='',zA=0,quieta=false;for(const e of['pointermove','pointerdown','wheel','keydown','resize'])addEventListener(e,()=>movido=performance.now(),{passive:true,capture:true});
+const reposo=ms=>{const c=state+act+pT+oT,q=c===ant&&state!=='float'&&p===pT&&o===oT&&(p===0||o===1)&&(ARCA.c===0||ARCA.c===1)&&intro===1&&ie===1&&fT>=1&&Math.abs(z_-zA)<1e-4;ant=c;zA=z_;if(!q)movido=ms;return ms-movido>1500};
+const frame=ms=>{requestAnimationFrame(frame);if(quieta&&ms-last<(document.hasFocus()?30:62)&&ms-movido>1500)return;quieta=reposo(ms);if(state==='biblia'&&(p===0||p===1&&o===1)&&(vw<860||ms-last<120))return;const dt=Math.min(.05,(ms-last)/1000||0),t=still?3:ms/1000;last=ms;
  intro=app(intro,1,dt/3);if(deVerdad()){
   const n=VU.k==='A'?51:44,op=pT>0;VU.abre=oT>0;VU.quiere(p,o,op);
   if(still){o=oT;p=pT}else{const o2=p===1?app(o,oT,dt*24/39*(oT?1:1.7)):o,p2=o>0?1:app(p,pT,dt*22/n*(op?1:1.3)),ya=o2!==o?VU.listoYa('C',o2*39):p2!==p?VU.listoYa(VU.k,p2*n):true;if(ya||espera>.7){o=o2;p=p2;if(ya)espera=0}else espera+=dt}
@@ -998,7 +1005,7 @@ const ligera=(p,nueva)=>{if(nueva||++tic>3||tic>1&&!VU.sube()){tic=0;R.setRender
  key.position.set(P.x-.9,P.y+.75,P.z+.75);key.target.position.copy(P);fill.position.set(P.x+.8,P.y+.3,P.z+1);fill.target.position.copy(P);ember.position.set(P.x+.2,P.y-1,P.z+.4);ember.target.position.copy(P);
  key.color.setRGB(U.kM.value.x+U.kT.value.x,(U.kM.value.y+U.kT.value.y)*.75,(U.kM.value.z+U.kT.value.z)*.48);key.intensity=2.2+mv*0.0;{const k=U.kC.value,a=mL*.35,b=(.25+.5*mL)*LA;fill.color.setRGB(k.x*.62*a+b,k.y*.72*a+.6*b,k.z*.87*a+.3*b);fill.intensity=1}ember.intensity=(.1+.3*mL)*fk*(1+1.4*N);
  lente.uniforms.b.value=.013*ss(.35,1,p);lente.uniforms.dim.value=1-.34*mv;
- fa=mix(fa,dt*1000,.05);if(!vuela&&++fn>150&&fa>25&&PR>1.3){PR=Math.max(1.3,Math.min(PR,devicePixelRatio)*.85);fn=60;layout()}
+ if(!quieta)fa=mix(fa,dt*1000,.05);if(!vuela&&++fn>150&&fa>25&&PR>1.3){PR=Math.max(1.3,Math.min(PR,devicePixelRatio)*.85);fn=60;layout()}
  const vb=VU&&VU.lista&&VU.pon(real?p:0,real?o:0,t),dentro=vb&&ancha&&(!real||p<.35);
  if(vuela&&vb){const nueva=!toma||copia.image.width!==rt.width||copia.image.height!==rt.height||(pT===0&&toma===1&&p<.5&&p>.42);if(nueva){toma=pT===0?2:1;nitida()}else if(pT>0)toma=1;ligera(p,nueva);if(VU.sombra)R.render(VU.som,oc);R.render(VU.esc,oc);return}toma=0;
  if(VU&&VU.lista&&!ensayo&&p===0&&intro===1){ensayo=1;nitida();ligera(.5,1);if(vb){R.render(VU.som,oc);R.render(VU.esc,oc)}}
@@ -1007,6 +1014,9 @@ const ligera=(p,nueva)=>{if(nueva||++tic>3||tic>1&&!VU.sube()){tic=0;R.setRender
    lat=still?+(state==='open'):app(lat,+(state==='open'),dt/.8);const hf=Math.min(vh*.60,vw*.62/.69),lx3=wide?mix(vw/2,vw*pw/2,ss(0,1,lat)):vw/2,ha=wide?Math.min(vw*pw*.86/.43*.297,vh*.72):Math.min(vw*.92/.43*.297,vh*.34);
    const k=U.kC.value,m=U.kM.value,q=U.kT.value,s_=.52;l3={d:[(k.x+.35*(m.x+q.x))*s_+.02,(k.y+.35*(m.y+q.y))*s_+.02,(k.z+.35*(m.z+q.z))*s_+.025],n:(v=>[v,v,v])(.40+.34*N+.10*LA+.03*wob(t,7.3))};
    const os=mix(D_?.24:.62,1,ss(D_?.1:0,.75,p));l3.d=l3.d.map(v=>v*os);l3.n=l3.n.map(v=>v*os);if(cf&&ARCA.caja.luz){const E=ARCA.caja.luz,w=U.luz.value,j=ss(.02,.7,p),K=[k,m,q];['x','y','z'].forEach((c,i)=>{const e=(E[0][i]*K[0][c]+E[1][i]*K[1][c]+E[2][i]*K[2][c])*w.x+E[3][i]*w.y+E[4][i]*w.z+E[5][i]*w.w;l3.d[i]=mix(e*[.74,.61,.41][i],l3.d[i],j);l3.n[i]=mix(e*[.44,.47,.44][i],l3.n[i],j)})}T3.dibuja({e:e3,p,o,yaw:yaw*57.29578,t,ini,fin:{x:lx3+hf*.02,y:state==='open'&&!wide?vh*.23:vh*(wide&&state==='open'?.5:.43),h:state==='open'&&!wide?vh*.36:hf},abi:{x:wide?vw*pw/2:vw/2,y:wide?vh*.5:vh*.23,h:ha},luz:l3,al:cf?ss(0,.02,p):!D_&&ancha&&BALDA.ok?ss(0,.04,p):1,desde:D_?20:90,quieto:still,lanza:cf?.26:0,ancho:cf?ini.an:1})}else T3.borra()}};
+/* con la pantalla de carga puesta se prepara todo pieza a pieza, para que el primer dibujo no se atasque */
+{const cede=respira;for(const k in U){const t=U[k].value;if(t&&t.isTexture&&t!==NG){R.initTexture(t);await cede()}}for(const[e,d]of[[s1,rt],[s2,null],[s3,rb],[s4,null]]){R.setRenderTarget(d);R.compile(e,oc);R.setRenderTarget(null);await cede()}}
+window.BIB.libre=()=>state==='shelf'&&p===0&&!ocupado&&!document.querySelector('dialog[open]');
 requestAnimationFrame(ms=>{last=ms;frame(ms);$('load').classList.add('off')});
 window.__dbg={get a(){return[ARCA.c,ARCA.ok,!!T3,lat]},get s(){return[state,p,o,PR,fa]},get v(){return[Z,z_,x_,y_,NN,la]},R};
 };
