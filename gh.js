@@ -2,7 +2,7 @@
    La llave vive solo en este aparato y solo viaja a api.github.com */
 window.WEB=true;
 {const DU=/^([\w-]+)\.github\.io$/.exec(location.hostname),K='bib-llave',lk=()=>{try{return localStorage.getItem(K)||''}catch(e){return''}};
-const REPO=(DU?DU[1]:'prueba')+'/biblioteca-datos',API='https://api.github.com/repos/'+REPO,PEREZA={fotos:1,buzon:1,historial:1};
+const REPO=(DU?DU[1]:'prueba')+'/biblioteca-datos',API='https://api.github.com/repos/'+REPO,PEREZA={fotos:1,audios:1,buzon:1,historial:1};
 const err=(code,m)=>Object.assign(Error(m||code),{code});
 const pide=async(u,o={})=>{let r;try{r=await fetch(API+u,{...o,cache:'no-store',headers:{Authorization:'Bearer '+lk(),Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json'}})}catch(e){throw err('unavailable')}if(!r.ok)throw Object.assign(err(r.status===401?'llave':r.status===403&&o.method&&r.headers.get('x-ratelimit-remaining')!=='0'?'permiso':r.status===413||r.status===400?'invalid_argument':'unavailable','GitHub '+r.status),{status:r.status});return r};
 const b64=t=>{const a=new TextEncoder().encode(t);let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
@@ -44,6 +44,6 @@ const pideLlave=mal=>new Promise(ok=>{const v=document.createElement('div');v.id
 let listoDB=null;const prepara=async()=>{const t=await idb('otros','readonly',s=>s.get('biblia')).catch(()=>null);if(t)ponB(t);if(!lk())await pideLlave();navigator.storage?.persist?.().catch(()=>{});(await idb('docs','readonly',s=>s.getAll()).catch(()=>[])||[]).forEach(x=>{if(!PEREZA[x.p.split('/')[0]])M.set(x.p,x);shas[x.p]=x.sha});if(M.size)vivo=true;
  const va=()=>mira().catch(async e=>{console.error('leer',e);if(e.code==='llave'&&!document.getElementById('ll')){await pideLlave('La llave ha caducado. Crea otra y pégala.');va()}});va();deja().catch(e=>{if(e.code==='permiso')sinPermiso()});setInterval(()=>{if(!document.hidden&&navigator.onLine!==false)va()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)va()});addEventListener('online',va);return db};
 /* para la copia en una carpeta: qué hay y cómo traerlo, fotos incluidas */
-window.BIB={mira:()=>mira(),fallo:e=>{if(e&&e.code==='permiso')sinPermiso()},shas:()=>vivo?{...shas}:null,doc:async p=>(await db.doc(p).get()).data(),biblia:async()=>await idb('otros','readonly',s=>s.get('biblia')),lee:k=>idb('otros','readonly',s=>s.get(k)),pon:(k,v)=>idb('otros','readwrite',s=>s.put(v,k))};
+window.BIB={mira:()=>mira(),voz:async()=>(await(await pide('/git/trees/main?recursive=1')).json()).tree.filter(f=>f.type==='blob'&&/^voz\/.+\.\d+$/.test(f.path)).map(f=>({path:f.path.slice(4),sha:f.sha,size:f.size})),pieza:async s=>(await pide('/git/blobs/'+s,{raw:1})).arrayBuffer(),fallo:e=>{if(e&&e.code==='permiso')sinPermiso()},shas:()=>vivo?{...shas}:null,doc:async p=>(await db.doc(p).get()).data(),biblia:async()=>await idb('otros','readonly',s=>s.get('biblia')),lee:k=>idb('otros','readonly',s=>s.get(k)),pon:(k,v)=>idb('otros','readwrite',s=>s.put(v,k))};
 window.claude={use:async n=>n==='db'?(listoDB=listoDB||prepara()):n==='sample'?window.MUESTRA||null:null}}
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(e=>console.error(e));
