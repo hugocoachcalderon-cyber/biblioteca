@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mi biblioteca</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;connect-src 'self' https://api.github.com;manifest-src 'self';worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;connect-src 'self' https://api.github.com https://feed.evangelizo.org;manifest-src 'self';worker-src 'self'">
 <script>if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!/ligera/.test(location.search))location.replace('sala.html')</script><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Biblioteca"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1c110a">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icono.png"><link rel="icon" href="icono.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,700;1,500&family=IM+Fell+English:ital@0;1&display=swap">
@@ -73,6 +73,8 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:24px;height:2
 #llave3{width:min(340px,86vw);background:#f3e9d2f2;color:var(--tinta);border-radius:10px;padding:14px 16px 6px;text-align:left}#pie:has(#llave3){flex-direction:column-reverse;align-items:center;gap:12px}#libro,#aparte,#biblia{animation:hoja .45s}@keyframes hoja{from{opacity:0}}@media(prefers-reduced-motion:reduce){#libro,#aparte,#biblia,#obra.t3{animation:none}}
 .lomo.cerrado{padding-bottom:70px}.lomo.cerrado:after{content:'';position:absolute;left:0;right:0;bottom:44px;height:20px;background:linear-gradient(#f3d58c,#b07f2e 55%,#8a5f1e);box-shadow:0 2px 5px #0009}.broche{position:absolute;right:0;top:142px;width:74px;height:44px;border-radius:8px 0 0 8px;background:radial-gradient(circle at 26px 18px,#1d1008 0 5px,transparent 6px),linear-gradient(#1d1008,#1d1008) 24px 19px/4px 13px no-repeat,linear-gradient(#f3d58c,#b98836 55%,#8a5f1e);box-shadow:0 3px 8px #000a}
 #mesa{position:relative}#obra.espera #mesa:after{content:'Sacando el diario…';position:absolute;inset:0;display:grid;place-items:center;font:italic 22px var(--disp);color:#f0cf8a}
+#texto h2{font-size:1.35em;line-height:1.2;margin:0 0 .2em}.misac{font-weight:700;margin:0 0 .5em}.misat{white-space:pre-line}.misaf{font-size:.8em;opacity:.8}.ay{font-style:italic}#texto .pasa{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+#biblia .tabs{flex-wrap:wrap;overflow:visible}#biblia .tabs button{padding:0 11px}
 </style></head><body>
 <div id="red" role="status" hidden></div>
 <main id="casa"><h1>Mi biblioteca</h1><div id="balda"></div><p class="estado" id="aviso" role="status">Abriendo tus libros…</p><div id="mas"></div><div id="lista"></div><div id="copia" hidden></div>
@@ -82,7 +84,7 @@ input[type=checkbox]{-webkit-appearance:auto;appearance:auto;width:24px;height:2
 <main id="libro" class="ficha" hidden></main>
 <main id="biblia" class="ficha" hidden></main>
 
-<script src="gh.js"></script><script src="aparte.js"></script><script src="voz.js"></script><script src="tomo.js"></script><script src="pliego.js"></script>
+<script src="gh.js"></script><script src="aparte.js"></script><script src="voz.js"></script><script src="tomo.js"></script><script src="pliego.js"></script><script src="misa.js"></script>
 <script>
 {
 /* Una sola página, sin WebGL ni archivos aparte. Los datos viven en db: libros, lecturas, aportes y marcas, con el mismo formato que la biblioteca grande */
@@ -234,10 +236,12 @@ let sit={b:'mt',c:7},sel=null,modo='leer',letra=+lee('lig-letra')||21,busca='',e
 try{const q=JSON.parse(lee('lig-sitio')||'null');if(q&&bN(q.b)>=0)sit=q}catch(e){}
 const refs=(b,c)=>aportes.filter(a=>a.libro==='biblia'&&a.ref).map(a=>{const m=/^(\w+)\.(\d+)\.(\d+)(?:-(\d+))?$/.exec(a.ref);return m&&m[1]===b&&+m[2]===c?{a,v:+m[3],w:+(m[4]||m[3])}:null}).filter(Boolean);
 const abreB=()=>{act='biblia';msg='';modo='leer';marco();ver('biblia')};
-const ir=(b,c,v)=>{sit={b,c};guarda('lig-sitio',JSON.stringify(sit));sel=v?{v,w:v}:null;edita=false;modo='leer';msg='';marco();scrollTo(0,0);if(v)document.querySelector('.v[data-v="'+v+'"]')?.scrollIntoView({block:'center'})};
+const ir=(b,c,v,w)=>{sit={b,c};guarda('lig-sitio',JSON.stringify(sit));sel=v?{v,w:w||v}:null;edita=false;modo='leer';msg='';marco();scrollTo(0,0);if(v)document.querySelector('.v[data-v="'+v+'"]')?.scrollIntoView({block:'center'})};
 const marco=()=>{const t=el('div',{c:'cuerpo',id:'texto'}),bo=(n,m)=>el('button',{'aria-selected':String(modo===m),on:{click:()=>{modo=modo===m?'leer':m;sel=null;edita=false;marco();scrollTo(0,0)}}},n),zoom=d=>()=>{letra=Math.max(17,Math.min(34,letra+d));guarda('lig-letra',letra);$('texto').style.fontSize=letra+'px'};
- pon($('biblia'),el('div',{c:'cab'},el('div',{c:'linea'},el('h2',{},cap(sit.b,sit.c)),el('button',{c:'bt',on:{click:()=>{di('');ver('casa')}}},'Volver')),el('div',{c:'tabs'},bo('Capítulos','indice'),bo('Buscar','buscar'),bo('Reflexiones','notas'),el('button',{'aria-label':'Letra más pequeña',on:{click:zoom(-2)}},'A−'),el('button',{'aria-label':'Letra más grande',on:{click:zoom(2)}},'A+'))),t,el('div',{id:'barra',hidden:true}));
- if(modo==='leer'){t.style.fontSize=letra+'px';lector(t)}else{t.style.fontSize='18px';({indice,buscar,notas})[modo](t)}barra()};
+ pon($('biblia'),el('div',{c:'cab'},el('div',{c:'linea'},el('h2',{},modo==='misa'?'Lecturas del día':cap(sit.b,sit.c)),el('button',{c:'bt',on:{click:()=>{di('');ver('casa')}}},'Volver')),el('div',{c:'tabs'},bo('Lecturas del día','misa'),bo('Capítulos','indice'),bo('Buscar','buscar'),bo('Reflexiones','notas'),el('button',{'aria-label':'Letra más pequeña',on:{click:zoom(-2)}},'A−'),el('button',{'aria-label':'Letra más grande',on:{click:zoom(2)}},'A+'))),t,el('div',{id:'barra',hidden:true}));
+ if(modo==='leer'||modo==='misa'){t.style.fontSize=letra+'px';modo==='leer'?lector(t):MISA.vista(t,s=>ir(s.b,Math.min(s.c,BI[bN(s.b)][2]),...tope(s)))}else{t.style.fontSize='18px';({indice,buscar,notas})[modo](t)}barra()};
+/* si la cita pasa del último versículo de aquí, se queda en el último */
+const tope=s=>{const C=texto(s.b)[s.c-1]||[],u=C.length?C[C.length-1][0]:0;return[Math.min(s.v,u),Math.min(s.w,u)]};
 const lector=t=>{const{b,c}=sit,i=bN(b),C=texto(b)[c-1]||[],an=c>1?[b,c-1]:i?[BI[i-1][0],BI[i-1][2]]:null,si=c<BI[i][2]?[b,c+1]:BI[i+1]?[BI[i+1][0],1]:null;
  pon(t,el('p',{},C.map(([n,x])=>[el('span',{c:'v','data-v':n,on:{click:()=>{if(edita)return;sel=!sel?{v:n,w:n}:n>=sel.v&&n<=sel.w?null:{v:Math.min(n,sel.v),w:Math.max(n,sel.w)};msg='';marca();barra()}}},el('sup',{},''+n),x),' '])),an?el('button',{c:'bt',on:{click:()=>ir(...an)}},'← '+cap(...an)):null,si?el('button',{c:'bt go',on:{click:()=>ir(...si)}},cap(...si)+' →'):null);marca()};
 const marca=()=>{const s=new Set(A(marcas[sit.b+'.'+sit.c]?.v)),r=refs(sit.b,sit.c);document.querySelectorAll('.v').forEach(e=>{const n=+e.dataset.v;e.classList.toggle('sub',s.has(n));e.classList.toggle('sel',!!sel&&n>=sel.v&&n<=sel.w);e.classList.toggle('con',r.some(x=>n>=x.v&&n<=x.w))})};
