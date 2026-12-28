@@ -6,7 +6,7 @@ const permiso=async()=>{for(const name of['loopback-network','local-network-acce
 const falla=async e=>mal(await permiso()==='denied'?'permiso_local':'sin_ayudante',e);
 const hola=()=>fetch(LOCAL+'/hola',{cache:'no-store'}).then(r=>r.ok,()=>false);
 const habla=async(m,o={})=>{const turnos=typeof m==='string'?[{role:'user',content:m}]:m,imagenes=await Promise.all((o.images||[]).map(async b=>({tipo:b.type||'image/jpeg',datos:await texto(b)})));
- let r;try{r=await fetch(LOCAL+'/habla',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({turnos,imagenes,complejo:o.modelTier==='complex'})});if(!r.ok)throw Error(r.status)}catch(e){throw await falla(e)}
+ let r;try{r=await fetch(LOCAL+'/habla',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({turnos,imagenes,complejo:o.modelTier==='complex',charla:o.charla})});if(!r.ok)throw Error(r.status)}catch(e){throw await falla(e)}
  const L=r.body.pipeThrough(new TextDecoderStream()).getReader();let b='',t='';for(;;){let x;try{x=await L.read()}catch(e){throw mal('sin_ayudante',e)}if(x.done)throw mal('sin_ayudante');b+=x.value;let i;while((i=b.indexOf('\n'))>=0){const j=JSON.parse(b.slice(0,i));b=b.slice(i+1);if(j.error)throw mal(j.error);if(j.t){t+=j.t;o.onText?.({text:t,delta:j.t})}if('fin'in j)return{text:j.fin}}}};
 habla.json=async(m,o)=>{const t=(await habla(m,o)).text;try{return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}catch(e){throw mal('invalid_json',e)}};
 habla.limits=async()=>{if(!await hola())throw await falla();return{images:{maxCount:8}}};
